@@ -66,7 +66,7 @@ class YOLOPlateDetector(PlateDetector):
                 logger.info("YOLO model loaded successfully")
             except ImportError:
                 logger.warning(
-                    "ultralytics not installed. Install with: pip install ultralytics"
+                    "ultralytics not installed. Install with: uv sync"
                 )
                 raise
         return self._model

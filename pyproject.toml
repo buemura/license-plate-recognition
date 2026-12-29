@@ -1,0 +1,40 @@
+[project]
+name = "license-plate-recognition"
+version = "0.1.0"
+description = "License plate recognition API and worker"
+readme = "README.md"
+requires-python = ">=3.12,<3.14"
+dependencies = [
+    # FastAPI and server
+    "fastapi==0.115.6",
+    "uvicorn[standard]==0.34.0",
+    "python-multipart==0.0.20",
+    # Database
+    "sqlalchemy[asyncio]==2.0.36",
+    "asyncpg==0.30.0",
+    "psycopg2-binary==2.9.10",
+    "alembic==1.14.0",
+    # Settings
+    "pydantic-settings==2.7.1",
+    # Async file operations
+    "aiofiles==24.1.0",
+    # Task queue
+    "celery[redis]==5.4.0",
+    "redis==5.2.1",
+    # OCR and image processing
+    "easyocr==1.7.2",
+    "opencv-python-headless==4.10.0.84",
+    "numpy==1.26.4",
+    # Plate detection
+    "ultralytics>=8.0.0",
+]
+
+[dependency-groups]
+dev = [
+    # Type hints
+    "types-aiofiles==24.1.0.20241221",
+]
+
+[tool.uv]
+# Application, not a library: install dependencies only.
+package = false

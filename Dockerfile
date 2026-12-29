@@ -1,10 +1,17 @@
 FROM python:3.12-slim
 
+COPY --from=ghcr.io/astral-sh/uv:0.11.28 /uv /bin/uv
+
 WORKDIR /app
+
+# Use the image's Python, and put the project venv on PATH
+ENV UV_PYTHON_DOWNLOADS=never \
+    UV_COMPILE_BYTECODE=1 \
+    PATH="/app/.venv/bin:$PATH"
 
 # Install system dependencies
 RUN apt-get update && apt-get install -y \
-    libgl1-mesa-glx \
+    libgl1 \
     libglib2.0-0 \
     libsm6 \
     libxext6 \
@@ -12,14 +19,16 @@ RUN apt-get update && apt-get install -y \
     libgomp1 \
     && rm -rf /var/lib/apt/lists/*
 
-# Copy requirements first for better caching
-COPY requirements.txt .
+# Copy dependency files first for better caching
+COPY pyproject.toml uv.lock ./
 
 # Install Python dependencies
-RUN pip install --no-cache-dir -r requirements.txt
+RUN uv sync --locked --no-dev --no-cache
 
 # Copy application code
 COPY app/ ./app/
+COPY migrations/ ./migrations/
+COPY alembic.ini yolov8n.pt ./
 
 # Create uploads directory
 RUN mkdir -p /app/uploads

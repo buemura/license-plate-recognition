@@ -9,7 +9,6 @@ app/uploads/
 # Frontend build
 web/dist/
 web/node_modules/
-web/src/routeTree.gen.ts
 
 # Python
 *.pyc
@@ -26,6 +25,7 @@ venv/
 *.pyc
 *.sqlite
 *.ini
+!alembic.ini
 *.pyo
 *.env
 local_settings.py
@@ -182,7 +182,6 @@ build/*/*
 
 # Docker
 tmp/
-.dockerignore
 .docker/
 
 # virtualenv
