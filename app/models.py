@@ -6,7 +6,7 @@ from sqlalchemy import Boolean, DateTime, Enum, Float, Integer, String, Text, fu
 from sqlalchemy.dialects.postgresql import JSONB, UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
-from app.shared.database import Base
+from app.core.database import Base
 
 
 class RecognitionStatus(str, enum.Enum):

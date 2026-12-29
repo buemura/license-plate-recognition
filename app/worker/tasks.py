@@ -12,7 +12,7 @@ from app.services.recognition import (
     RecognitionConfig,
     RecognitionService,
 )
-from app.shared.config import get_settings
+from app.core.config import get_settings
 from app.worker.celery_app import celery_app
 
 # Synchronous database setup for Celery worker

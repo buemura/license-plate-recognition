@@ -3,7 +3,7 @@ from uuid import UUID
 
 from pydantic import BaseModel
 
-from app.models.recognition import RecognitionStatus
+from app.models import RecognitionStatus
 
 
 class RecognitionRequestCreate(BaseModel):

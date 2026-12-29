@@ -5,10 +5,9 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.shared.database import get_db
-from app.models import (
-    RecognitionRequest,
-    RecognitionStatus,
+from app.core.database import get_db
+from app.models import RecognitionRequest, RecognitionStatus
+from app.schemas import (
     RecognitionRequestListResponse,
     RecognitionRequestResponse,
     RecognitionRequestSubmitResponse,

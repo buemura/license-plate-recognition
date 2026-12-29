@@ -6,8 +6,8 @@ from sqlalchemy import pool
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import async_engine_from_config
 
-from app.shared.config import get_settings
-from app.shared.database import Base
+from app.core.config import get_settings
+from app.core.database import Base
 
 # Import all models to register them with Base.metadata
 from app.models import RecognitionRequest  # noqa: F401
