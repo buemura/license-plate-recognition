@@ -24,6 +24,7 @@ class OCRResult:
     characters: list[CharacterResult] = field(default_factory=list)
     bounding_boxes: list[dict] = field(default_factory=list)
     raw_results: list[tuple] = field(default_factory=list)  # Original OCR output
+    country: str | None = None  # Country of the plate, if the engine reports it
 
 
 class OCREngine(ABC):

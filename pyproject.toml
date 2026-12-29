@@ -27,6 +27,7 @@ dependencies = [
     "numpy==1.26.4",
     # Plate detection
     "ultralytics>=8.0.0",
+    "fast-alpr[onnx]==0.4.0",
 ]
 
 [dependency-groups]
