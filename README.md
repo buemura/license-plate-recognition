@@ -1,6 +1,6 @@
 # License Plate Recognition
 
-Full-stack license plate recognition app. Upload an image in the web UI, the API queues a Celery task, and the worker finds the plate with YOLO and reads it with EasyOCR.
+Full-stack license plate recognition app. Upload an image in the web UI, the API queues a Celery task, and the worker finds the plate and reads it with models trained on license plates. When a reading is uncertain, EasyOCR gives a second opinion and the result goes to review.
 
 ## Project Structure
 
@@ -31,7 +31,7 @@ This builds the images, applies the migrations and starts all services:
 - Web: `http://localhost`
 - API: `http://localhost:8000` (docs at `/docs`)
 
-The first recognition takes longer because the worker downloads the EasyOCR models.
+The first uncertain plate takes longer, because the worker downloads the EasyOCR models.
 
 ## Local Development
 
@@ -84,7 +84,18 @@ The defaults in `.env.example` work with `make docker-up`. The main settings are
 - `DATABASE_URL` and `REDIS_URL`: local PostgreSQL on port 5432 and Redis on port 6379
 - `STORAGE_TYPE`: use `local`; `s3` and `supabase` are not implemented yet
 - `CORS_ORIGINS`: must include the web dev URL
-- `NEEDS_REVIEW_THRESHOLD`: results below this confidence are marked `NEEDS_REVIEW`
+- `OCR_ACCEPT_CONFIDENCE`: a plate is `COMPLETED` only if every character reaches this confidence and the plate is Brazilian; other readable plates are marked `NEEDS_REVIEW`
+
+## Tests
+
+```bash
+make test        # Unit tests
+make benchmark   # Real models on testdata/
+```
+
+To add a photo to the benchmark, put it in `testdata/` and add its plate to `testdata/expected.json`, or `null` if it can't be read.
+
+If `cv2` errors appear after updating an older checkout, run `uv sync --reinstall-package opencv-python-headless`.
 
 ## Python Dependencies
 
