@@ -2,6 +2,7 @@ import { createFileRoute, Link } from "@tanstack/react-router";
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { getRecognitionRequest, reprocessRecognitionRequest } from "@/api/client";
 import { RequestStatus } from "@/components/RequestStatus";
+import { canReprocess } from "@/types";
 
 export const Route = createFileRoute("/requests/$requestId")({
   component: RequestDetailPage,
@@ -129,7 +130,7 @@ function RequestDetailPage() {
                 </div>
               )}
 
-              {data.status === "FAILED" && (
+              {canReprocess(data.status) && (
                 <button
                   onClick={() => reprocessMutation.mutate()}
                   disabled={reprocessMutation.isPending}

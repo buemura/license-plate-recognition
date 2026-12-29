@@ -1,4 +1,14 @@
-export type RecognitionStatus = "NOT_STARTED" | "PENDING" | "COMPLETED" | "FAILED";
+export type RecognitionStatus =
+  | "NOT_STARTED"
+  | "PENDING"
+  | "COMPLETED"
+  | "NEEDS_REVIEW"
+  | "FAILED";
+
+/** Whether the API accepts a retry for a request in this status. */
+export function canReprocess(status: RecognitionStatus): boolean {
+  return status === "FAILED" || status === "NEEDS_REVIEW";
+}
 
 export interface RecognitionRequest {
   id: string;

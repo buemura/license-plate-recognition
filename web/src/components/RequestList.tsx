@@ -1,5 +1,5 @@
 import { Link } from "@tanstack/react-router";
-import type { RecognitionRequest } from "@/types";
+import { canReprocess, type RecognitionRequest } from "@/types";
 import { RequestStatus } from "./RequestStatus";
 
 interface RequestListProps {
@@ -60,7 +60,7 @@ export function RequestList({ requests, onReprocess }: RequestListProps) {
                 {new Date(request.created_at).toLocaleString()}
               </td>
               <td className="px-6 py-4 whitespace-nowrap text-right text-sm flex items-center justify-end gap-3">
-                {request.status === "FAILED" && onReprocess && (
+                {canReprocess(request.status) && onReprocess && (
                   <button
                     onClick={() => onReprocess(request.id)}
                     className="text-orange-600 hover:text-orange-800 dark:text-orange-400 dark:hover:text-orange-300 font-medium"
