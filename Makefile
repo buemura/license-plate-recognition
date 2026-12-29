@@ -1,4 +1,4 @@
-.PHONY: help install dev api worker migrate migrate-create migrate-down docker-up docker-up-full docker-down docker-build docker-logs docker-restart clean test-upload
+.PHONY: help install dev api worker migrate migrate-create migrate-down docker-up docker-up-full docker-down docker-build docker-logs docker-restart clean test-upload test benchmark
 
 # Default target
 help:
@@ -25,6 +25,8 @@ help:
 	@echo "Utilities:"
 	@echo "  make clean          - Remove cache and temporary files"
 	@echo "  make test-upload    - Test image upload with sample image"
+	@echo "  make test           - Run the unit tests"
+	@echo "  make benchmark      - Check recognition against testdata/expected.json"
 
 # Install dependencies
 install:
@@ -98,3 +100,11 @@ test-upload:
 		echo "Sample image not found. Provide an image path:"; \
 		echo "  curl -X POST http://localhost:8000/api/v1/recognition -F 'file=@your_image.jpg'"; \
 	fi
+
+# Unit tests (no models needed)
+test:
+	uv run pytest
+
+# Real models on testdata/. Fails if a wrong plate would be COMPLETED
+benchmark:
+	uv run python -m scripts.benchmark
