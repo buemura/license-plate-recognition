@@ -19,6 +19,11 @@ class ValidationResult:
     corrections_made: list[CorrectionInfo] = field(default_factory=list)
     is_valid: bool = False  # Whether the result matches a known format
 
+    @property
+    def is_exact(self) -> bool:
+        """Whether the original text matched a format without corrections."""
+        return self.is_valid and not self.corrections_made
+
 
 @dataclass
 class ValidationConfig:

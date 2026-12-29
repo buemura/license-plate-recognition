@@ -30,27 +30,28 @@ class Settings(BaseSettings):
     # CORS
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]
 
-    # Recognition - Detection
-    use_plate_detection: bool = True
-    plate_detection_model: str = "yolov8n.pt"
-    plate_detection_confidence: float = 0.5
+    # Recognition - Plate detector
+    plate_detector_model: str = "yolo-v9-t-384-license-plate-end2end"
+    plate_detector_confidence: float = 0.4
 
-    # Recognition - OCR
+    # Recognition - Plate OCR (applies to the least certain character)
+    plate_ocr_model: str = "cct-xs-v2-global-model"
+    ocr_accept_confidence: float = 0.9
+    ocr_readable_confidence: float = 0.5
+
+    # Recognition - EasyOCR fallback
     ocr_min_confidence: float = 0.3
     ocr_gpu: bool = False
-
-    # Recognition - Confidence thresholds
-    needs_review_threshold: float = 0.6
-    auto_accept_threshold: float = 0.85
-
-    # Recognition - Retry settings
-    enable_enhanced_retry: bool = True
-    max_processing_attempts: int = 3
 
     # Recognition - Validation
     default_plate_region: str = "BR"
 
-    model_config = {"env_file": ".env", "env_file_encoding": "utf-8"}
+    # Ignore unknown entries, so a .env with removed settings still works
+    model_config = {
+        "env_file": ".env",
+        "env_file_encoding": "utf-8",
+        "extra": "ignore",
+    }
 
 
 @lru_cache

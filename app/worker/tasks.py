@@ -8,10 +8,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from app.models import RecognitionRequest, RecognitionStatus
-from app.services.recognition import (
-    RecognitionConfig,
-    RecognitionService,
-)
+from app.services.recognition import get_recognition_service
 from app.core.config import get_settings
 from app.worker.celery_app import celery_app
 
@@ -31,33 +28,9 @@ sync_engine = create_engine(sync_database_url)
 SyncSession = sessionmaker(bind=sync_engine)
 
 
-def _create_recognition_service() -> RecognitionService:
-    """Create recognition service with settings from config."""
-    config = RecognitionConfig(
-        use_plate_detection=settings.use_plate_detection,
-        plate_detection_model=settings.plate_detection_model,
-        detection_confidence=settings.plate_detection_confidence,
-        min_ocr_confidence=settings.ocr_min_confidence,
-        ocr_gpu=settings.ocr_gpu,
-        default_region=settings.default_plate_region,
-        needs_review_threshold=settings.needs_review_threshold,
-        auto_accept_threshold=settings.auto_accept_threshold,
-        enable_enhanced_retry=settings.enable_enhanced_retry,
-        max_processing_attempts=settings.max_processing_attempts,
-    )
-    return RecognitionService(config=config)
-
-
 @celery_app.task(bind=True, max_retries=3)
 def process_plate_recognition(self, request_id: str):
-    """Process license plate recognition asynchronously.
-
-    Uses the enhanced recognition pipeline with:
-    - Plate detection (YOLOv8)
-    - Advanced preprocessing
-    - Context-based validation
-    - Confidence scoring
-    """
+    """Process license plate recognition asynchronously."""
     db: Session = SyncSession()
 
     try:
@@ -85,9 +58,8 @@ def process_plate_recognition(self, request_id: str):
         if not image_path.exists():
             raise FileNotFoundError(f"Image not found: {image_path}")
 
-        # Process the image using enhanced pipeline
-        recognition_service = _create_recognition_service()
-        recognition_result = recognition_service.process_image(image_path)
+        # Process the image (models are loaded once per worker process)
+        recognition_result = get_recognition_service().process_image(image_path)
 
         # Update the request with full recognition results
         # Convert numpy types to native Python types for database storage
