@@ -8,14 +8,20 @@ from pathlib import Path
 import cv2
 import numpy as np
 
-from app.core.config import get_settings
+from app.core.config import Settings, get_settings
 from app.services.detection import OnnxPlateDetector, PlateDetector
-from app.services.ocr import EasyOCREngine, OCREngine, PlateOCREngine
+from app.services.ocr import (
+    ClaudePlateReader,
+    EasyOCREngine,
+    OCREngine,
+    PlateOCREngine,
+    create_claude_reader,
+)
 from app.services.validation import PlateValidator
 
 logger = logging.getLogger(__name__)
 
-# EasyOCR misreads small plates, so its crop is enlarged to this width
+# The fallbacks misread small plates, so their crop is enlarged to this width
 FALLBACK_WIDTH = 600
 
 # How the plate OCR names the country of each region
@@ -48,6 +54,7 @@ class RecognitionService:
         readable_confidence: float = 0.5,
         fallback_min_confidence: float = 0.3,
         region: str = "BR",
+        claude_reader: ClaudePlateReader | None = None,
     ):
         self.detector = detector
         self.plate_ocr = plate_ocr
@@ -57,6 +64,7 @@ class RecognitionService:
         self.readable_confidence = readable_confidence
         self.fallback_min_confidence = fallback_min_confidence
         self.region = region
+        self.claude_reader = claude_reader
 
     def process_image(self, image_path: str | Path) -> RecognitionResult:
         """Recognize the plate in an image file."""
@@ -78,7 +86,9 @@ class RecognitionService:
             detection_confidence = 0.0
             bounding_box = None
 
-        plate, confidence, region, needs_review = self._read_plate(crop)
+        plate, confidence, region, needs_review = self._read_plate(
+            crop, detected=detection is not None
+        )
         return RecognitionResult(
             plate_number=plate,
             confidence_score=confidence,
@@ -90,7 +100,7 @@ class RecognitionService:
         )
 
     def _read_plate(
-        self, crop: np.ndarray
+        self, crop: np.ndarray, detected: bool
     ) -> tuple[str | None, float, str | None, bool]:
         """Read a cropped plate.
 
@@ -116,23 +126,33 @@ class RecognitionService:
             # The only way to skip review: sure of every character, and a local plate
             return reading.text, reading.confidence, region, not is_local
 
-        fallback = self._read_with_fallback(crop)
+        enlarged = self._enlarge(crop)
+        fallback = self._read_with_fallback(enlarged)
         if fallback:
             plate, confidence = fallback
             return plate, confidence, self.region, True
+
+        # Without a detected plate the crop is the whole photo, which is never sent
+        if self.claude_reader and detected:
+            plate = self.claude_reader.read(enlarged)
+            if plate:
+                is_exact = self.validator.validate(plate, region=self.region).is_exact
+                region = self.region if is_exact else None
+                return plate, reading.confidence, region, True
 
         if reading.confidence >= self.readable_confidence:
             return reading.text, reading.confidence, region, True
 
         return None, reading.confidence, None, False
 
+    @staticmethod
+    def _enlarge(crop: np.ndarray) -> np.ndarray:
+        scale = FALLBACK_WIDTH / crop.shape[1]
+        return cv2.resize(crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC)
+
     def _read_with_fallback(self, crop: np.ndarray) -> tuple[str, float] | None:
         """Read the plate with EasyOCR, accepting only a valid plate format."""
-        scale = FALLBACK_WIDTH / crop.shape[1]
-        enlarged = cv2.resize(
-            crop, None, fx=scale, fy=scale, interpolation=cv2.INTER_CUBIC
-        )
-        reading = self.fallback_ocr.extract_text(enlarged)
+        reading = self.fallback_ocr.extract_text(crop)
         logger.info(f"Fallback OCR: {[(r[1], r[2]) for r in reading.raw_results]}")
 
         # Candidates come sorted by confidence. Each one is checked separately,
@@ -146,10 +166,8 @@ class RecognitionService:
         return None
 
 
-@lru_cache
-def get_recognition_service() -> RecognitionService:
-    """Get the recognition service, loading the models on the first call."""
-    settings = get_settings()
+def create_recognition_service(settings: Settings) -> RecognitionService:
+    """Create the recognition service, loading the plate models."""
     return RecognitionService(
         detector=OnnxPlateDetector(
             settings.plate_detector_model, settings.plate_detector_confidence
@@ -162,4 +180,11 @@ def get_recognition_service() -> RecognitionService:
         readable_confidence=settings.ocr_readable_confidence,
         fallback_min_confidence=settings.ocr_min_confidence,
         region=settings.default_plate_region,
+        claude_reader=create_claude_reader(settings),
     )
+
+
+@lru_cache
+def get_recognition_service() -> RecognitionService:
+    """Get the recognition service, loading the models on the first call."""
+    return create_recognition_service(get_settings())

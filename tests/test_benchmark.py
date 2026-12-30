@@ -1,6 +1,6 @@
 import pytest
 
-from scripts.benchmark import classify
+from scripts.benchmark import benchmark_settings, classify
 
 
 @pytest.mark.parametrize(
@@ -16,3 +16,10 @@ from scripts.benchmark import classify
 )
 def test_classify(expected, plate, needs_review, outcome):
     assert classify(expected, plate, needs_review) == outcome
+
+
+@pytest.mark.parametrize("use_claude", [True, False])
+def test_only_the_claude_option_decides_if_the_paid_api_is_used(monkeypatch, use_claude):
+    monkeypatch.setenv("CLAUDE_FALLBACK_ENABLED", str(not use_claude))
+
+    assert benchmark_settings(use_claude).claude_fallback_enabled is use_claude

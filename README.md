@@ -1,6 +1,6 @@
 # License Plate Recognition
 
-Full-stack license plate recognition app. Upload an image in the web UI, the API queues a Celery task, and the worker finds the plate and reads it with models trained on license plates. When a reading is uncertain, EasyOCR gives a second opinion and the result goes to review.
+Full-stack license plate recognition app. Upload an image in the web UI, the API queues a Celery task, and the worker finds the plate and reads it with models trained on license plates. When a reading is uncertain, EasyOCR gives a second opinion and the result goes to review. Plates that EasyOCR can't read can optionally go to a Claude model.
 
 ## Project Structure
 
@@ -85,11 +85,33 @@ The defaults in `.env.example` work with `make docker-up`. The main settings are
 - `CORS_ORIGINS`: must include the web dev URL
 - `OCR_ACCEPT_CONFIDENCE`: a plate is `COMPLETED` only if every character reaches this confidence and the plate is Brazilian; other readable plates are marked `NEEDS_REVIEW`
 
+## Claude Fallback
+
+Off by default. When it is on, a plate that neither the plate OCR nor EasyOCR can read goes to a Claude model through the Anthropic API. Its reading is always marked `NEEDS_REVIEW`. If the API fails or can't read the plate, the app continues without it.
+
+To turn it on, set these in `.env` and restart the worker:
+
+```bash
+CLAUDE_FALLBACK_ENABLED=true
+ANTHROPIC_API_KEY=your-key
+```
+
+For local development you can sign in instead of setting a key:
+
+```bash
+ant auth login   # or set ANTHROPIC_API_KEY, ant CLI: https://platform.claude.com/docs/en/cli-sdks-libraries/cli/quickstart
+```
+
+`CLAUDE_MODEL` changes the model (default `claude-sonnet-5-6`), and `CLAUDE_TIMEOUT` the seconds allowed per attempt.
+
+Each call costs money and sends the cropped plate to Anthropic, never the whole photo. Plates can be personal data, so check your privacy obligations before using real customer images.
+
 ## Tests
 
 ```bash
 make test        # Unit tests
 make benchmark   # Real models on testdata/
+make benchmark-claude   # Same, with the paid Claude fallback
 ```
 
 To add a photo to the benchmark, put it in `testdata/` and add its plate to `testdata/expected.json`, or `null` if it can't be read.

@@ -1,13 +1,17 @@
 """Run the real recognition models on testdata/ and compare with the known plates.
 
 Fails if any wrong plate would be saved as COMPLETED.
+With --claude, difficult plates also go to the paid Anthropic API.
 """
 
+import argparse
 import json
+import logging
 import sys
 from pathlib import Path
 
-from app.services.recognition import get_recognition_service
+from app.core.config import Settings, get_settings
+from app.services.recognition import create_recognition_service
 
 TESTDATA = Path("testdata")
 
@@ -22,9 +26,22 @@ def classify(expected: str | None, plate: str | None, needs_review: bool) -> str
     return "completed, correct" if correct else "completed, WRONG"
 
 
+def benchmark_settings(use_claude: bool) -> Settings:
+    """The app's settings, using the paid API only if the caller asks for it."""
+    return get_settings().model_copy(update={"claude_fallback_enabled": use_claude})
+
+
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--claude", action="store_true", help="use the paid API")
+    use_claude = parser.parse_args().claude
+    if use_claude:
+        # Show each answer with its token use, which gives the cost
+        logging.basicConfig()
+        logging.getLogger("app.services.ocr.claude_reader").setLevel(logging.INFO)
+
     expected_plates = json.loads((TESTDATA / "expected.json").read_text())
-    service = get_recognition_service()
+    service = create_recognition_service(benchmark_settings(use_claude))
     outcomes = []
 
     for name, expected in expected_plates.items():

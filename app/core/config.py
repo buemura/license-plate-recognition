@@ -31,6 +31,12 @@ class Settings(BaseSettings):
     ocr_min_confidence: float = 0.3
     ocr_gpu: bool = False
 
+    # Recognition - Claude fallback (paid, sends the plate crop to Anthropic)
+    claude_fallback_enabled: bool = False
+    claude_model: str = "claude-sonnet-5-6"
+    claude_timeout: float = 20  # Seconds per attempt, with one retry
+    anthropic_api_key: str | None = None
+
     # Recognition - Validation
     default_plate_region: str = "BR"
 

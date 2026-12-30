@@ -1,4 +1,4 @@
-.PHONY: help install dev api worker migrate migrate-create migrate-down docker-up docker-up-full docker-down docker-build docker-logs docker-restart clean test-upload test benchmark
+.PHONY: help install dev api worker migrate migrate-create migrate-down docker-up docker-up-full docker-down docker-build docker-logs docker-restart clean test-upload test benchmark benchmark-claude
 
 # Default target
 help:
@@ -27,6 +27,7 @@ help:
 	@echo "  make test-upload    - Test image upload with sample image"
 	@echo "  make test           - Run the unit tests"
 	@echo "  make benchmark      - Check recognition against testdata/expected.json"
+	@echo "  make benchmark-claude - Same, with the paid Claude fallback"
 
 # Install dependencies
 install:
@@ -108,3 +109,7 @@ test:
 # Real models on testdata/. Fails if a wrong plate would be COMPLETED
 benchmark:
 	uv run python -m scripts.benchmark
+
+# Same, sending difficult plates to the Anthropic API. Each run costs money
+benchmark-claude:
+	uv run python -m scripts.benchmark --claude

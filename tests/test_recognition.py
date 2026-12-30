@@ -41,8 +41,22 @@ class FakeOCR(OCREngine):
         )
 
 
-def recognize(plate_ocr, fallback=None, found=True):
-    service = RecognitionService(FakeDetector(found), plate_ocr, fallback or FakeOCR())
+class FakeClaude:
+    """Returns the given plate and records the images it gets."""
+
+    def __init__(self, plate):
+        self.plate = plate
+        self.images = []
+
+    def read(self, image):
+        self.images.append(image)
+        return self.plate
+
+
+def recognize(plate_ocr, fallback=None, found=True, claude=None):
+    service = RecognitionService(
+        FakeDetector(found), plate_ocr, fallback or FakeOCR(), claude_reader=claude
+    )
     return service.process_image_array(IMAGE)
 
 
@@ -156,3 +170,50 @@ def test_easyocr_failure_falls_through_to_the_plate_ocr_text():
 
     assert result.plate_number == "ABC1D23"
     assert result.needs_review is True
+
+
+def test_claude_reads_what_easyocr_cannot_and_is_always_reviewed():
+    claude = FakeClaude("CDV2172")
+
+    result = recognize(FakeOCR(("N211", 0.2)), claude=claude)
+
+    assert result.plate_number == "CDV2172"
+    assert result.confidence_score == 0.2  # Claude reports no confidence of its own
+    assert result.plate_region == "BR"
+    assert result.needs_review is True
+    assert claude.images[0].shape == (200, 600, 3)
+
+
+def test_claude_reading_in_another_format_has_no_region():
+    result = recognize(FakeOCR(("N211", 0.2)), claude=FakeClaude("AB12CDE"))
+
+    assert result.plate_number == "AB12CDE"
+    assert result.plate_region is None
+    assert result.needs_review is True
+
+
+@pytest.mark.parametrize(
+    ("plate_ocr", "fallback", "found"),
+    [
+        (FakeOCR(("ABC1D23", 0.99)), None, True),
+        (FakeOCR(("ABC1D23", 0.6)), FakeOCR(("ABC1D28", 0.8)), True),
+        (FakeOCR(("N211", 0.2)), None, False),
+    ],
+    ids=["plate-ocr-is-sure", "easyocr-found-a-plate", "no-plate-detected"],
+)
+def test_claude_is_not_called(plate_ocr, fallback, found):
+    claude = FakeClaude("CDV2172")
+
+    recognize(plate_ocr, fallback, found, claude)
+
+    assert claude.images == []
+
+
+@pytest.mark.parametrize(
+    ("confidence", "plate"), [(0.6, "DGXG074"), (0.2, None)], ids=["readable", "failed"]
+)
+def test_without_a_claude_reading_the_plate_ocr_decides(confidence, plate):
+    result = recognize(FakeOCR(("DGXG074", confidence)), claude=FakeClaude(None))
+
+    assert result.plate_number == plate
+    assert result.needs_review is (plate is not None)
