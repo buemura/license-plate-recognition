@@ -82,7 +82,6 @@ A request moves from `NOT_STARTED` to `PENDING`, and ends as `COMPLETED`, `NEEDS
 The defaults in `.env.example` work with `make docker-up`. The main settings are:
 
 - `DATABASE_URL` and `REDIS_URL`: local PostgreSQL on port 5432 and Redis on port 6379
-- `STORAGE_TYPE`: use `local`; `s3` and `supabase` are not implemented yet
 - `CORS_ORIGINS`: must include the web dev URL
 - `OCR_ACCEPT_CONFIDENCE`: a plate is `COMPLETED` only if every character reaches this confidence and the plate is Brazilian; other readable plates are marked `NEEDS_REVIEW`
 

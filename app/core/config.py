@@ -13,19 +13,7 @@ class Settings(BaseSettings):
     redis_url: str = "redis://localhost:6379/0"
 
     # Storage
-    storage_type: str = "local"  # local, s3, supabase
     upload_dir: str = "uploads"
-
-    # AWS S3 (optional)
-    aws_access_key_id: str | None = None
-    aws_secret_access_key: str | None = None
-    aws_bucket_name: str | None = None
-    aws_region: str = "us-east-1"
-
-    # Supabase (optional)
-    supabase_url: str | None = None
-    supabase_key: str | None = None
-    supabase_bucket: str | None = None
 
     # CORS
     cors_origins: list[str] = ["http://localhost:5173", "http://localhost:3000"]

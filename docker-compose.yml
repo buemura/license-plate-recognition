@@ -4,7 +4,6 @@
 x-backend-env: &backend-env
   DATABASE_URL: postgresql+asyncpg://postgres:postgres@db:5432/plate_recognition
   REDIS_URL: redis://redis:6379/0
-  STORAGE_TYPE: local
   UPLOAD_DIR: /app/uploads
   CORS_ORIGINS: '["http://localhost:5173", "http://localhost"]'
 
